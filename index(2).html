@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07152f">
+<title>Star Catcher — Arcade Game</title>
+<style>
+:root{--bg:#07152f;--panel:#10264b;--blue:#42b9ff;--cyan:#80eaff;--white:#effaff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--white);background:radial-gradient(circle at 50% 0,#173d78 0,#0a1d3d 38%,#050d20 100%);display:grid;place-items:center;padding:18px;overflow-x:hidden}
+main{width:min(100%,520px);text-align:center}
+.logo{font-size:clamp(30px,8vw,48px);font-weight:900;letter-spacing:1px;text-shadow:0 0 22px #42b9ff;margin:4px 0}
+.sub{color:#b9d9f7;margin:0 0 18px}
+.panel{background:linear-gradient(145deg,rgba(24,55,101,.96),rgba(8,23,49,.98));border:1px solid rgba(128,234,255,.28);border-radius:24px;padding:16px;box-shadow:0 18px 55px #0008, inset 0 0 25px #42b9ff12}
+.stats{display:flex;justify-content:space-around;gap:8px;margin-bottom:12px}
+.stat{background:#071a36;border:1px solid #315b8c;border-radius:14px;padding:9px 14px;min-width:100px}
+.stat small{display:block;color:#9fc8ed;font-size:12px}
+.stat strong{font-size:23px;color:var(--cyan)}
+#arena{height:min(56vh,410px);min-height:300px;position:relative;overflow:hidden;border-radius:17px;border:1px solid #397db5;background:radial-gradient(ellipse at 50% 100%,#174b83 0,#0b2850 42%,#06152d 100%);touch-action:manipulation}
+#arena:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#b7eaff 1px,transparent 1.5px);background-size:37px 41px;opacity:.28;pointer-events:none}
+#target{position:absolute;display:none;place-items:center;width:58px;height:58px;border:0;border-radius:50%;font-size:34px;background:radial-gradient(circle,#fff7b0 0,#ffd64d 45%,#ff9d25 72%);box-shadow:0 0 14px #ffe36b,0 0 35px #ffb52e;cursor:pointer;user-select:none;animation:pulse .8s infinite alternate;z-index:2}
+@keyframes pulse{to{transform:scale(1.13);filter:brightness(1.2)}}
+#message{position:absolute;inset:0;display:grid;place-content:center;padding:25px;z-index:3;background:#06152dcc}
+#message h2{font-size:27px;margin:0 0 8px}
+#message p{color:#c4def7;margin:0 0 16px}
+button.action{border:0;border-radius:999px;padding:13px 27px;background:linear-gradient(90deg,#1689ef,#42d5ff);color:#04152b;font-weight:900;font-size:16px;box-shadow:0 7px 24px #1b9dff55;cursor:pointer}
+.hint{color:#b9d9f7;font-size:13px;margin:13px 0 2px}
+footer{font-size:12px;color:#7399c2;margin-top:15px}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">⭐ STAR CATCHER</div>
+  <p class="sub">Tangkap bintangnya, kumpulkan skor tertinggi!</p>
+  <section class="panel">
+    <div class="stats">
+      <div class="stat"><small>SKOR</small><strong id="score">0</strong></div>
+      <div class="stat"><small>WAKTU</small><strong id="time">60</strong></div>
+      <div class="stat"><small>REKOR</small><strong id="best">0</strong></div>
+    </div>
+    <div id="arena">
+      <button id="target" aria-label="Tangkap bintang">⭐</button>
+      <div id="message">
+        <h2>Siap bermain?</h2>
+        <p>Ketuk bintang sebanyak mungkin dalam 60 detik!</p>
+        <button class="action" id="start">MULAI MAIN</button>
+      </div>
+    </div>
+    <p class="hint">💡 Tips: Bintang berpindah tempat setiap kali disentuh.</p>
+  </section>
+  <footer>STAR CATCHER • Mini arcade game</footer>
+</main>
+<script>
+const arena=document.getElementById('arena'),target=document.getElementById('target');
+const scoreEl=document.getElementById('score'),timeEl=document.getElementById('time');
+const bestEl=document.getElementById('best'),message=document.getElementById('message');
+let score=0,time=60,timer=null,playing=false;
+let best=Number(localStorage.getItem('starCatcherBest')||0);bestEl.textContent=best;
+function moveStar(){
+ const pad=8,maxX=arena.clientWidth-target.offsetWidth-pad,maxY=arena.clientHeight-target.offsetHeight-pad;
+ target.style.left=(pad+Math.random()*Math.max(0,maxX-pad))+'px';
+ target.style.top=(pad+Math.random()*Math.max(0,maxY-pad))+'px';
+}
+function finish(){
+ playing=false;clearInterval(timer);target.style.display='none';
+ if(score>best){best=score;localStorage.setItem('starCatcherBest',best);bestEl.textContent=best;}
+ message.style.display='grid';
+ message.innerHTML=`<h2>Waktu Habis! 🎉</h2><p>Skor kamu: <b>${score}</b><br>${score>=best?'Luar biasa! Rekor baru!':'Ayo coba pecahkan rekor!'}</p><button class="action" id="again">MAIN LAGI</button>`;
+ document.getElementById('again').addEventListener('click',startGame);
+}
+function startGame(){
+ score=0;time=60;playing=true;scoreEl.textContent=score;timeEl.textContent=time;
+ message.style.display='none';target.style.display='grid';moveStar();
+ clearInterval(timer);
+ timer=setInterval(()=>{time--;timeEl.textContent=time;if(time<=0)finish();},1000);
+}
+target.addEventListener('click',()=>{
+ if(!playing)return;
+ score++;scoreEl.textContent=score;moveStar();
+});
+document.getElementById('start').addEventListener('click',startGame);
+window.addEventListener('resize',()=>{if(playing)moveStar();});
+</script>
+</body>
+</html>
